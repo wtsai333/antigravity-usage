@@ -71,7 +71,7 @@ function savePreferences(next) {
   return merged;
 }
 
-function resolveAgyPath() {
+async function resolveAgyPath() {
   if (process.env.AGY_BIN && existsSync(process.env.AGY_BIN)) {
     return process.env.AGY_BIN;
   }
@@ -82,11 +82,19 @@ function resolveAgyPath() {
           ? path.join(process.env.LOCALAPPDATA, 'agy', 'bin', 'agy.exe')
           : '',
         path.join(home, 'AppData', 'Local', 'agy', 'bin', 'agy.exe'),
+        path.join(home, '.agy', 'bin', 'agy.exe'),
+        path.join(home, '.gemini', 'antigravity', 'bin', 'agy.exe'),
       ]
     : [
+        path.join(home, '.agy', 'bin', 'agy'),
         path.join(home, '.local', 'bin', 'agy'),
+        path.join(home, '.antigravity', 'bin', 'agy'),
+        path.join(home, '.gemini', 'antigravity', 'bin', 'agy'),
+        path.join(home, 'bin', 'agy'),
         '/opt/homebrew/bin/agy',
         '/usr/local/bin/agy',
+        '/usr/bin/agy',
+        '/Applications/Antigravity.app/Contents/Resources/bin/agy',
       ];
 
   for (const candidate of candidates) {
@@ -94,6 +102,25 @@ function resolveAgyPath() {
       return candidate;
     }
   }
+
+  // Electron GUI apps on macOS/Linux often don't inherit shell PATH from ~/.zshrc or ~/.bashrc.
+  if (process.platform !== 'win32') {
+    for (const shell of ['/bin/zsh', '/bin/bash', '/bin/sh']) {
+      if (!existsSync(shell)) continue;
+      try {
+        const { stdout } = await execFileAsync(shell, ['-lc', 'command -v agy'], {
+          timeout: 3000,
+        });
+        const resolved = stdout.trim().split(/\r?\n/)[0]?.trim();
+        if (resolved && existsSync(resolved)) {
+          return resolved;
+        }
+      } catch {
+        // Continue trying next shell.
+      }
+    }
+  }
+
   return 'agy';
 }
 
@@ -117,7 +144,7 @@ function formatSummaryText(data) {
 }
 
 async function fetchUsage() {
-  const agyBin = resolveAgyPath();
+  const agyBin = await resolveAgyPath();
   const fetchedAt = new Date().toISOString();
   try {
     const { stdout } = await execFileAsync(agyBin, ['usage', '--json'], {
@@ -142,6 +169,17 @@ async function fetchUsage() {
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     const stderr = err && typeof err === 'object' && 'stderr' in err ? String(err.stderr || '').trim() : '';
+    const isEnoent = err && typeof err === 'object' && 'code' in err && err.code === 'ENOENT';
+    if (isEnoent) {
+      const installCmd = process.platform === 'win32'
+        ? 'irm https://antigravity.google/cli/install.ps1 | iex'
+        : 'curl -fsSL https://antigravity.google/cli/install.sh | sh';
+      return {
+        ok: false,
+        fetchedAt,
+        error: `找不到 agy CLI（${message}）。\n請先在終端機安裝並登入 agy：\n${installCmd}\n安裝後執行一次 agy 完成登入，再點「重新整理」。`,
+      };
+    }
     const detail = stderr ? `${message}\n${stderr}` : message;
     return {
       ok: false,
