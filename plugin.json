@@ -1,0 +1,14 @@
+{
+  "name": "antigravity-usage",
+  "displayName": "Antigravity AI 用量",
+  "version": "1.0.0",
+  "description": "在左側邊欄全頁檢視 Antigravity 各模型池的剩餘額度（5 小時／每週限制）與重置時間。",
+  "author": "wtsai333",
+  "homepage": "https://github.com/wtsai333/antigravity-usage",
+  "repository": "https://github.com/wtsai333/antigravity-usage",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "開啟 AI 用量儀表板",
+    "幫我查看目前的 Antigravity 模型剩餘額度"
+  ]
+}

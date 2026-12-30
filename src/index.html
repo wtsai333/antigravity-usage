@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Antigravity AI Usage</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 18px 22px;
+        background: var(--color-background-primary, light-dark(#ffffff, #0f1115));
+        color: var(--color-text-primary, light-dark(#1f2328, #e6e8ec));
+        font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      .container {
+        max-width: 500px;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .updated-text {
+        margin: 0;
+        font-size: 12px;
+        color: var(--color-text-secondary, light-dark(#5f6368, #9aa0a6));
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .toggle-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        color: var(--color-text-secondary, light-dark(#5f6368, #9aa0a6));
+        cursor: pointer;
+        user-select: none;
+      }
+      select {
+        padding: 4px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--color-border-primary, light-dark(#dadce0, rgba(255, 255, 255, 0.2)));
+        background: var(--color-background-secondary, light-dark(#f8f9fa, rgba(255, 255, 255, 0.08)));
+        color: var(--color-text-primary, inherit);
+        font-size: 11.5px;
+        cursor: pointer;
+      }
+      select:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      button.refresh-btn {
+        padding: 4px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--color-border-primary, light-dark(#dadce0, rgba(255, 255, 255, 0.2)));
+        background: var(--color-background-secondary, light-dark(#f1f3f4, rgba(255, 255, 255, 0.1)));
+        color: var(--color-text-primary, inherit);
+        font-size: 11.5px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      button.refresh-btn:hover:not(:disabled) {
+        filter: brightness(0.96);
+      }
+      button.refresh-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .error-banner {
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: var(--color-background-danger, rgba(220, 38, 38, 0.1));
+        border: 1px solid var(--color-border-danger, rgba(220, 38, 38, 0.35));
+        color: var(--color-text-danger, #dc2626);
+        font-size: 13px;
+        white-space: pre-wrap;
+      }
+      .groups {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .group-section {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .group-heading {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .group-heading h2 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      .info-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: var(--color-text-secondary, light-dark(#5f6368, #9aa0a6));
+        cursor: pointer;
+        border-radius: 50%;
+      }
+      .info-btn:hover {
+        color: var(--color-text-primary, inherit);
+      }
+      .group-tooltip {
+        margin: 0;
+        padding: 8px 12px;
+        border-radius: 8px;
+        font-size: 12px;
+        color: var(--color-text-secondary, light-dark(#5f6368, #9aa0a6));
+        background: var(--color-background-secondary, light-dark(#f8f9fa, rgba(255, 255, 255, 0.06)));
+        border: 1px solid var(--color-border-primary, light-dark(#e5e7eb, rgba(255, 255, 255, 0.12)));
+      }
+      .card {
+        border-radius: 12px;
+        border: 1px solid var(--color-border-primary, light-dark(#e2e5ea, rgba(255, 255, 255, 0.15)));
+        background: var(--color-background-primary, light-dark(#ffffff, rgba(255, 255, 255, 0.03)));
+        overflow: hidden;
+      }
+      .bucket-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 13px 16px;
+      }
+      .bucket-row + .bucket-row {
+        border-top: 1px solid var(--color-border-primary, light-dark(#eceef2, rgba(255, 255, 255, 0.1)));
+      }
+      .bucket-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+      .bucket-title {
+        font-size: 13.5px;
+        font-weight: 600;
+      }
+      .bucket-sub {
+        font-size: 12px;
+        color: var(--color-text-secondary, light-dark(#5f6368, #9aa0a6));
+      }
+      .bucket-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+      .bucket-pct {
+        font-size: 13.5px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .ring-svg {
+        width: 26px;
+        height: 26px;
+        transform: rotate(-90deg);
+        display: block;
+      }
+      .ring-track {
+        fill: none;
+        stroke: var(--color-border-primary, light-dark(#d5d9df, rgba(255, 255, 255, 0.18)));
+        stroke-width: 3.6;
+      }
+      .ring-fill {
+        fill: none;
+        stroke-width: 3.6;
+        stroke-linecap: round;
+        transition: stroke-dashoffset 0.35s ease;
+      }
+      .ring-ok { stroke: #4b9b4f; }
+      .ring-warn { stroke: #e69500; }
+      .ring-low { stroke: #d93025; }
+      .switch {
+        position: relative;
+        display: inline-block;
+        width: 44px;
+        height: 24px;
+        flex-shrink: 0;
+      }
+      .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+      .slider {
+        position: absolute;
+        inset: 0;
+        border-radius: 999px;
+        background: var(--color-border-primary, light-dark(#cbd5e1, rgba(255, 255, 255, 0.22)));
+        transition: background 0.2s ease;
+        cursor: pointer;
+      }
+      .slider::before {
+        content: "";
+        position: absolute;
+        height: 18px;
+        width: 18px;
+        left: 3px;
+        top: 3px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+        transition: transform 0.2s ease;
+      }
+      .switch input:checked + .slider {
+        background: #1a73e8;
+      }
+      .switch input:checked + .slider::before {
+        transform: translateX(20px);
+      }
+      .credit-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+      .btn-pill-secondary {
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--color-text-primary, light-dark(#1f2328, #e6e8ec));
+        background: var(--color-background-secondary, light-dark(#eceef2, rgba(255, 255, 255, 0.12)));
+        color: var(--color-text-primary, inherit);
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .btn-pill-secondary:hover {
+        filter: brightness(0.95);
+      }
+      .btn-pill-primary {
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: none;
+        background: #1a73e8;
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      .btn-pill-primary:hover {
+        background: #1765cc;
+      }
+      .empty {
+        padding: 36px;
+        text-align: center;
+        color: var(--color-text-secondary, light-dark(#5f6368, #9aa0a6));
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="toolbar">
+        <p class="updated-text" id="updated-at">Loading quota...</p>
+        <div class="controls">
+          <label class="toggle-label">
+            <input type="checkbox" id="auto-refresh" checked />
+            <span id="auto-refresh-label">Auto-refresh</span>
+          </label>
+          <select id="refresh-interval" aria-label="Refresh interval">
+            <option value="3" selected>3s</option>
+            <option value="5">5s</option>
+            <option value="10">10s</option>
+            <option value="30">30s</option>
+            <option value="60">60s</option>
+          </select>
+          <button class="refresh-btn" id="refresh-btn" type="button">Refresh</button>
+        </div>
+      </div>
+
+      <div id="error-box" class="error-banner" hidden></div>
+      <div id="groups" class="groups">
+        <div class="empty" id="empty-loading">Loading Antigravity quota...</div>
+      </div>
+    </div>
+    <!-- APP_SCRIPT -->
+  </body>
+</html>
