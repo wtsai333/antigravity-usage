@@ -6,6 +6,7 @@
   "author": "wtsai333",
   "homepage": "https://github.com/wtsai333/antigravity-usage",
   "repository": "https://github.com/wtsai333/antigravity-usage",
+  "license": "MIT",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "開啟 AI 用量儀表板",
