@@ -1,6 +1,6 @@
 {
-  "name": "antigravity-usage",
-  "displayName": "Antigravity AI 用量",
+  "name": "usage-monitor",
+  "displayName": "AI 用量監控",
   "version": "1.0.0",
   "description": "在左側邊欄全頁檢視 Antigravity 各模型池的剩餘額度（5 小時／每週限制）與重置時間。",
   "author": "wtsai333",

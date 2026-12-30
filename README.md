@@ -1,4 +1,4 @@
-# Antigravity AI 用量監控 (Antigravity Usage Plugin)
+# AI 用量監控 (Usage Monitor)
 
 An Antigravity MCP App plugin that adds an **AI 用量** full-page dashboard to the left sidebar, displaying real-time model quota remaining percentages and reset countdowns.
 
