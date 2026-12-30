@@ -14,24 +14,6 @@
         --app-text-muted: var(--color-text-secondary, light-dark(#5f6368, #a8b0b9));
         --app-border: var(--color-border-primary, light-dark(#e2e5ea, rgba(255, 255, 255, 0.16)));
       }
-      :root[data-theme="light"] {
-        color-scheme: light;
-        --app-bg: #ffffff;
-        --app-surface: #f8f9fa;
-        --app-card-bg: #ffffff;
-        --app-text: #1f2328;
-        --app-text-muted: #5f6368;
-        --app-border: #e2e5ea;
-      }
-      :root[data-theme="dark"] {
-        color-scheme: dark;
-        --app-bg: #0f1115;
-        --app-surface: #1b1f27;
-        --app-card-bg: #161920;
-        --app-text: #f0f2f5;
-        --app-text-muted: #a8b0b9;
-        --app-border: rgba(255, 255, 255, 0.16);
-      }
       * {
         box-sizing: border-box;
       }
@@ -49,11 +31,6 @@
         font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
         font-size: 13px;
         line-height: 1.45;
-      }
-      .top-bar {
-        display: flex;
-        align-items: center;
-        justify-content: flex-start;
       }
       .container {
         max-width: 500px;
@@ -117,42 +94,6 @@
       button.refresh-btn:disabled {
         opacity: 0.6;
         cursor: not-allowed;
-      }
-      .theme-segmented {
-        display: inline-flex;
-        align-items: center;
-        padding: 2px;
-        border-radius: 999px;
-        border: 1px solid var(--app-border);
-        background: var(--app-surface);
-        gap: 2px;
-      }
-      .theme-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 26px;
-        height: 22px;
-        padding: 0;
-        border: none;
-        border-radius: 999px;
-        background: transparent;
-        color: var(--app-text-muted);
-        cursor: pointer;
-        transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-      }
-      .theme-btn:hover {
-        color: var(--app-text);
-      }
-      .theme-btn.active {
-        background: var(--app-card-bg);
-        color: var(--app-text);
-        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
-      }
-      .theme-btn svg {
-        width: 13px;
-        height: 13px;
-        display: block;
       }
       .error-banner {
         padding: 12px 14px;
@@ -354,35 +295,6 @@
   </head>
   <body>
     <div class="container">
-      <div class="top-bar">
-        <div class="theme-segmented" id="theme-toggle" role="group" aria-label="Theme">
-          <button type="button" class="theme-btn active" data-theme-value="system" title="System" aria-label="System" aria-pressed="true">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="2.5" width="12" height="8.5" rx="1.4" />
-              <line x1="5.5" y1="13.5" x2="10.5" y2="13.5" />
-              <line x1="8" y1="11" x2="8" y2="13.5" />
-            </svg>
-          </button>
-          <button type="button" class="theme-btn" data-theme-value="light" title="Light" aria-label="Light" aria-pressed="false">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="8" cy="8" r="2.8" />
-              <line x1="8" y1="1.8" x2="8" y2="3" />
-              <line x1="8" y1="13" x2="8" y2="14.2" />
-              <line x1="1.8" y1="8" x2="3" y2="8" />
-              <line x1="13" y1="8" x2="14.2" y2="8" />
-              <line x1="3.6" y1="3.6" x2="4.5" y2="4.5" />
-              <line x1="11.5" y1="11.5" x2="12.4" y2="12.4" />
-              <line x1="3.6" y1="12.4" x2="4.5" y2="11.5" />
-              <line x1="11.5" y1="4.5" x2="12.4" y2="3.6" />
-            </svg>
-          </button>
-          <button type="button" class="theme-btn" data-theme-value="dark" title="Dark" aria-label="Dark" aria-pressed="false">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M13.2 9.8A5.5 5.5 0 0 1 6.2 2.8a5.5 5.5 0 1 0 7 7z" />
-            </svg>
-          </button>
-        </div>
-      </div>
       <div class="toolbar">
         <p class="updated-text" id="updated-at">Loading quota...</p>
         <div class="controls">
