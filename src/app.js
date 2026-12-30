@@ -14,6 +14,8 @@ const refreshBtn = document.getElementById('refresh-btn');
 const autoRefreshCheckbox = document.getElementById('auto-refresh');
 const autoRefreshLabelEl = document.getElementById('auto-refresh-label');
 const intervalSelect = document.getElementById('refresh-interval');
+const themeToggleEl = document.getElementById('theme-toggle');
+const themeButtons = Array.from(document.querySelectorAll('.theme-btn'));
 
 const TRANSLATIONS = {
   'zh-Hant': {
@@ -50,6 +52,10 @@ const TRANSLATIONS = {
     creditsBalanceTip: 'agy CLI 目前未提供 AI 點數餘額查詢',
     viewActivity: '查看活動記錄',
     getMoreCredits: '取得更多 AI 點數',
+    themeLabel: '主題',
+    themeSystem: '跟隨系統',
+    themeLight: '淺色模式',
+    themeDark: '深色模式',
   },
   'zh-Hans': {
     title: 'Antigravity AI 用量',
@@ -85,6 +91,10 @@ const TRANSLATIONS = {
     creditsBalanceTip: 'agy CLI 当前未提供 AI 点数余额查询',
     viewActivity: '查看活动记录',
     getMoreCredits: '获取更多 AI 点数',
+    themeLabel: '主题',
+    themeSystem: '跟随系统',
+    themeLight: '浅色模式',
+    themeDark: '深色模式',
   },
   ja: {
     title: 'Antigravity AI 使用量',
@@ -120,6 +130,10 @@ const TRANSLATIONS = {
     creditsBalanceTip: 'agy CLI は現在クレジット残高を返しません',
     viewActivity: 'アクティビティを表示',
     getMoreCredits: 'AI クレジットを追加取得',
+    themeLabel: 'テーマ',
+    themeSystem: 'システム設定',
+    themeLight: 'ライト',
+    themeDark: 'ダーク',
   },
   ko: {
     title: 'Antigravity AI 사용량',
@@ -155,6 +169,10 @@ const TRANSLATIONS = {
     creditsBalanceTip: 'agy CLI는 현재 크레딧 잔액을 제공하지 않습니다',
     viewActivity: '활동 기록 보기',
     getMoreCredits: 'AI 크레딧 더 받기',
+    themeLabel: '테마',
+    themeSystem: '시스템 기본값',
+    themeLight: '라이트 모드',
+    themeDark: '다크 모드',
   },
   en: {
     title: 'Antigravity AI Usage',
@@ -190,6 +208,10 @@ const TRANSLATIONS = {
     creditsBalanceTip: 'Credit balance is not exposed by agy CLI',
     viewActivity: 'View activity',
     getMoreCredits: 'Get more AI Credits',
+    themeLabel: 'Theme',
+    themeSystem: 'System',
+    themeLight: 'Light',
+    themeDark: 'Dark',
   },
 };
 
@@ -208,6 +230,8 @@ function resolveLocaleTag(rawLocale) {
 
 let currentLocale = resolveLocaleTag();
 let lastPayload = null;
+let lastHostContext = null;
+let currentTheme = 'system';
 let isLoading = false;
 let hasRenderedData = false;
 let prefsHydrated = false;
@@ -225,6 +249,17 @@ function applyLocale(rawLocale) {
   autoRefreshLabelEl.textContent = strings.autoRefresh;
   refreshBtn.textContent = isLoading ? strings.refreshing : strings.refresh;
   installAgyBtn.textContent = strings.installAgy;
+  if (themeToggleEl) themeToggleEl.setAttribute('aria-label', strings.themeLabel);
+  for (const btn of themeButtons) {
+    const mode = btn.dataset.themeValue;
+    const label = mode === 'light'
+      ? strings.themeLight
+      : mode === 'dark'
+        ? strings.themeDark
+        : strings.themeSystem;
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+  }
   if (!hasRenderedData) {
     updatedEl.textContent = strings.loading;
     const emptyEl = document.getElementById('empty-loading');
@@ -394,6 +429,36 @@ function setLoading(loading, silent = false) {
   refreshBtn.textContent = loading ? t().refreshing : t().refresh;
 }
 
+function clearHostStyleVariables(variables) {
+  if (!variables) return;
+  for (const key of Object.keys(variables)) {
+    const cssVar = key.startsWith('--') ? key : `--${key}`;
+    document.documentElement.style.removeProperty(cssVar);
+  }
+}
+
+function applyThemePreference(mode) {
+  currentTheme = mode === 'light' || mode === 'dark' ? mode : 'system';
+  for (const btn of themeButtons) {
+    const active = btn.dataset.themeValue === currentTheme;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+  if (currentTheme === 'system') {
+    document.documentElement.removeAttribute('data-theme');
+    document.documentElement.style.colorScheme = '';
+    if (lastHostContext?.theme) applyDocumentTheme(lastHostContext.theme);
+    if (lastHostContext?.styles?.variables) {
+      applyHostStyleVariables(lastHostContext.styles.variables);
+    }
+    return;
+  }
+  clearHostStyleVariables(lastHostContext?.styles?.variables);
+  document.documentElement.setAttribute('data-theme', currentTheme);
+  document.documentElement.style.colorScheme = currentTheme;
+  applyDocumentTheme(currentTheme);
+}
+
 function applyPreferences(prefs) {
   if (!prefs) return;
   if (typeof prefs.autoRefresh === 'boolean') {
@@ -401,6 +466,9 @@ function applyPreferences(prefs) {
   }
   if (prefs.intervalSeconds !== undefined) {
     intervalSelect.value = String(prefs.intervalSeconds);
+  }
+  if (prefs.theme) {
+    applyThemePreference(prefs.theme);
   }
   scheduleAutoRefresh();
 }
@@ -536,8 +604,10 @@ app.ontoolresult = (result) => {
 };
 
 app.onhostcontextchanged = (ctx) => {
-  if (ctx?.theme) applyDocumentTheme(ctx.theme);
-  if (ctx?.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
+  lastHostContext = { ...(lastHostContext || {}), ...(ctx || {}) };
+  if (currentTheme === 'system') {
+    applyThemePreference('system');
+  }
   if (ctx?.locale) applyLocale(ctx.locale);
 };
 
@@ -610,6 +680,7 @@ async function persistPreferences() {
       arguments: {
         autoRefresh: autoRefreshCheckbox.checked,
         intervalSeconds: Number(intervalSelect.value) || 3,
+        theme: currentTheme,
       },
     });
   } catch {
@@ -626,14 +697,21 @@ intervalSelect.addEventListener('change', () => {
   scheduleAutoRefresh();
   persistPreferences();
 });
+for (const btn of themeButtons) {
+  btn.addEventListener('click', () => {
+    const mode = btn.dataset.themeValue || 'system';
+    applyThemePreference(mode);
+    persistPreferences();
+  });
+}
 
 applyLocale(navigator.language);
 
 try {
   await app.connect();
   const ctx = app.getHostContext();
-  if (ctx?.theme) applyDocumentTheme(ctx.theme);
-  if (ctx?.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
+  lastHostContext = ctx || null;
+  applyThemePreference(currentTheme);
   if (ctx?.locale) applyLocale(ctx.locale);
   scheduleAutoRefresh();
 

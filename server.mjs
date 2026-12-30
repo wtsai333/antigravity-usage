@@ -21,10 +21,12 @@ const PLUGIN_ROOT = path.basename(__dirname) === 'dist'
 const APP_URI = 'ui://antigravity-usage/app.html';
 const DEFAULT_HTML_PATH = path.join(PLUGIN_ROOT, 'dist', 'app.html');
 const VALID_INTERVALS = new Set([3, 5, 10, 30, 60]);
+const VALID_THEMES = new Set(['system', 'light', 'dark']);
 const DEFAULT_PREFS = {
   autoRefresh: true,
   intervalSeconds: 3,
   overageEnabled: true,
+  theme: 'system',
 };
 
 function resolveDataDir() {
@@ -50,7 +52,10 @@ function normalizePrefs(raw) {
   const overageEnabled = typeof raw?.overageEnabled === 'boolean'
     ? raw.overageEnabled
     : DEFAULT_PREFS.overageEnabled;
-  return { autoRefresh, intervalSeconds, overageEnabled };
+  const theme = VALID_THEMES.has(raw?.theme)
+    ? raw.theme
+    : DEFAULT_PREFS.theme;
+  return { autoRefresh, intervalSeconds, overageEnabled, theme };
 }
 
 function loadPreferences() {
@@ -284,6 +289,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           autoRefresh: { type: 'boolean' },
           intervalSeconds: { type: 'number' },
           overageEnabled: { type: 'boolean' },
+          theme: { type: 'string', enum: ['system', 'light', 'dark'] },
         },
         additionalProperties: false,
       },
