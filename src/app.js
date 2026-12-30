@@ -27,8 +27,7 @@ const TRANSLATIONS = {
     emptyGroups: '目前沒有可顯示的模型額度群組。',
     weeklyLimit: '每週剩餘上限',
     fiveHourLimit: '5 小時剩餘上限',
-    usedWeeklySub: (d) => `你已使用部分每週上限，該上限將於 ${d} 後完全重設。`,
-    usedFiveHourSub: (d) => `你已使用部分 5 小時上限，該上限將於 ${d} 後完全重設。`,
+    resetsIn: (d) => `重設：${d}`,
     geminiGroup: 'Gemini 模型',
     claudeGptGroup: 'Claude 與 GPT 模型',
     modelsPrefix: '此群組包含模型：',
@@ -62,8 +61,7 @@ const TRANSLATIONS = {
     emptyGroups: '当前没有可显示的模型额度分组。',
     weeklyLimit: '每周剩余上限',
     fiveHourLimit: '5 小时剩余上限',
-    usedWeeklySub: (d) => `你已使用部分每周上限，该上限将在 ${d} 后完全重置。`,
-    usedFiveHourSub: (d) => `你已使用部分 5 小时上限，该上限将在 ${d} 后完全重置。`,
+    resetsIn: (d) => `重置：${d}`,
     geminiGroup: 'Gemini 模型',
     claudeGptGroup: 'Claude 与 GPT 模型',
     modelsPrefix: '此分组包含模型：',
@@ -97,8 +95,7 @@ const TRANSLATIONS = {
     emptyGroups: '表示できるモデルグループがありません。',
     weeklyLimit: '週間残り上限',
     fiveHourLimit: '5時間残り上限',
-    usedWeeklySub: (d) => `週間上限の一部を使用済みです。${d}後に完全リセットされます。`,
-    usedFiveHourSub: (d) => `5時間上限の一部を使用済みです。${d}後に完全リセットされます。`,
+    resetsIn: (d) => `リセット：${d}`,
     geminiGroup: 'Gemini モデル',
     claudeGptGroup: 'Claude と GPT モデル',
     modelsPrefix: '対象モデル：',
@@ -132,8 +129,7 @@ const TRANSLATIONS = {
     emptyGroups: '표시할 모델 할당량 그룹이 없습니다.',
     weeklyLimit: '주간 잔여 한도',
     fiveHourLimit: '5시간 잔여 한도',
-    usedWeeklySub: (d) => `주간 한도의 일부를 사용했으며, ${d} 후에 완전히 초기화됩니다.`,
-    usedFiveHourSub: (d) => `5시간 한도의 일부를 사용했으며, ${d} 후에 완전히 초기화됩니다.`,
+    resetsIn: (d) => `초기화: ${d}`,
     geminiGroup: 'Gemini 모델',
     claudeGptGroup: 'Claude 및 GPT 모델',
     modelsPrefix: '포함된 모델: ',
@@ -167,8 +163,7 @@ const TRANSLATIONS = {
     emptyGroups: 'No model quota groups available.',
     weeklyLimit: 'Weekly Limit Remaining',
     fiveHourLimit: 'Five Hour Limit Remaining',
-    usedWeeklySub: (d) => `You have used some of your weekly limit, it will fully refresh in ${d}.`,
-    usedFiveHourSub: (d) => `You have used some of your 5-hour limit, it will fully refresh in ${d}.`,
+    resetsIn: (d) => `Resets in: ${d}`,
     geminiGroup: 'Gemini Models',
     claudeGptGroup: 'Claude and GPT models',
     modelsPrefix: 'Models within this group: ',
@@ -311,12 +306,7 @@ function localizeBucketSubtitle(bucket, pct) {
   if (pct >= 100 && !bucket.description && !bucket.reset_time) return '';
   const duration = formatDuration(bucket.reset_time);
   if (duration) {
-    if (bucket.window === 'weekly' || bucket.id?.includes('weekly')) {
-      return t().usedWeeklySub(duration);
-    }
-    if (bucket.window === '5h' || bucket.id?.includes('5h')) {
-      return t().usedFiveHourSub(duration);
-    }
+    return t().resetsIn(duration);
   }
   return bucket.description || '';
 }
