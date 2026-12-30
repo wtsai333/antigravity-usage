@@ -143,6 +143,33 @@ function formatSummaryText(data) {
   return lines.join('\n');
 }
 
+async function installAgyCli() {
+  try {
+    if (process.platform === 'win32') {
+      await execFileAsync(
+        'powershell.exe',
+        ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', 'irm https://antigravity.google/cli/install.ps1 | iex'],
+        { timeout: 120000, windowsHide: true, maxBuffer: 1024 * 1024 }
+      );
+    } else {
+      await execFileAsync(
+        '/bin/sh',
+        ['-c', 'curl -fsSL https://antigravity.google/cli/install.sh | sh'],
+        { timeout: 120000, maxBuffer: 1024 * 1024 }
+      );
+    }
+    const agyPath = await resolveAgyPath();
+    return { ok: true, agyPath };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    const stderr = err && typeof err === 'object' && 'stderr' in err ? String(err.stderr || '').trim() : '';
+    return {
+      ok: false,
+      error: stderr ? `${message}\n${stderr}` : message,
+    };
+  }
+}
+
 async function fetchUsage() {
   const agyBin = await resolveAgyPath();
   const fetchedAt = new Date().toISOString();
@@ -176,8 +203,9 @@ async function fetchUsage() {
         : 'curl -fsSL https://antigravity.google/cli/install.sh | sh';
       return {
         ok: false,
+        missingAgy: true,
         fetchedAt,
-        error: `找不到 agy CLI（${message}）。\n請先在終端機安裝並登入 agy：\n${installCmd}\n安裝後執行一次 agy 完成登入，再點「重新整理」。`,
+        error: `找不到 agy CLI（${message}）。\n請點擊下方按鈕自動安裝，或在終端機執行：\n${installCmd}`,
       };
     }
     const detail = stderr ? `${message}\n${stderr}` : message;
@@ -234,6 +262,19 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       },
     },
     {
+      name: 'install_agy',
+      title: 'Install agy CLI',
+      description: 'Install the official Antigravity CLI (agy) on this computer.',
+      inputSchema: {
+        type: 'object',
+        properties: {},
+        additionalProperties: false,
+      },
+      _meta: {
+        ui: { visibility: ['app'] },
+      },
+    },
+    {
       name: 'save_preferences',
       title: 'Save UI Preferences',
       description: 'Persist auto-refresh and toggle preferences for the usage dashboard.',
@@ -255,6 +296,14 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
 
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const { name, arguments: args } = request.params;
+  if (name === 'install_agy') {
+    const installRes = await installAgyCli();
+    return {
+      content: [{ type: 'text', text: installRes.ok ? `Installed agy at ${installRes.agyPath}` : installRes.error }],
+      structuredContent: installRes,
+      isError: false,
+    };
+  }
   if (name === 'save_preferences') {
     const saved = savePreferences(args || {});
     return {

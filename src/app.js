@@ -6,6 +6,9 @@ import {
 
 const updatedEl = document.getElementById('updated-at');
 const errorEl = document.getElementById('error-box');
+const errorTextEl = document.getElementById('error-text');
+const errorActionsEl = document.getElementById('error-actions');
+const installAgyBtn = document.getElementById('install-agy-btn');
 const groupsEl = document.getElementById('groups');
 const refreshBtn = document.getElementById('refresh-btn');
 const autoRefreshCheckbox = document.getElementById('auto-refresh');
@@ -34,6 +37,9 @@ const TRANSLATIONS = {
     connectError: '連線至 Antigravity Host 失敗：',
     jsError: 'JS 執行錯誤：',
     asyncError: '非同步錯誤：',
+    installAgy: '一鍵安裝 agy CLI',
+    installingAgy: '正在安裝 agy CLI…',
+    installSuccess: 'agy CLI 安裝完成，正在重新讀取額度…',
     days: (n) => `${n} 天`,
     hours: (n) => `${n} 小時`,
     minutes: (n) => `${n} 分鐘`,
@@ -66,6 +72,9 @@ const TRANSLATIONS = {
     connectError: '连接 Antigravity Host 失败：',
     jsError: 'JS 执行错误：',
     asyncError: '异步错误：',
+    installAgy: '一键安装 agy CLI',
+    installingAgy: '正在安装 agy CLI…',
+    installSuccess: 'agy CLI 安装完成，正在重新读取额度…',
     days: (n) => `${n} 天`,
     hours: (n) => `${n} 小时`,
     minutes: (n) => `${n} 分钟`,
@@ -98,6 +107,9 @@ const TRANSLATIONS = {
     connectError: 'Antigravity Host への接続に失敗しました：',
     jsError: 'JS 実行エラー：',
     asyncError: '非同期エラー：',
+    installAgy: 'agy CLI をインストール',
+    installingAgy: 'agy CLI をインストール中…',
+    installSuccess: 'agy CLI のインストールが完了しました。再読み込み中…',
     days: (n) => `${n}日`,
     hours: (n) => `${n}時間`,
     minutes: (n) => `${n}分`,
@@ -130,6 +142,9 @@ const TRANSLATIONS = {
     connectError: 'Antigravity Host 연결 실패: ',
     jsError: 'JS 실행 오류: ',
     asyncError: '비동기 오류: ',
+    installAgy: 'agy CLI 설치',
+    installingAgy: 'agy CLI 설치 중…',
+    installSuccess: 'agy CLI 설치 완료, 할당량을 다시 불러오는 중…',
     days: (n) => `${n}일`,
     hours: (n) => `${n}시간`,
     minutes: (n) => `${n}분`,
@@ -162,6 +177,9 @@ const TRANSLATIONS = {
     connectError: 'Failed to connect to Antigravity Host: ',
     jsError: 'JS runtime error: ',
     asyncError: 'Async error: ',
+    installAgy: 'Install agy CLI',
+    installingAgy: 'Installing agy CLI...',
+    installSuccess: 'agy CLI installed, reloading quota...',
     days: (n) => `${n} days`,
     hours: (n) => `${n} hours`,
     minutes: (n) => `${n} minutes`,
@@ -206,6 +224,7 @@ function applyLocale(rawLocale) {
   document.title = strings.title;
   autoRefreshLabelEl.textContent = strings.autoRefresh;
   refreshBtn.textContent = isLoading ? strings.refreshing : strings.refresh;
+  installAgyBtn.textContent = strings.installAgy;
   if (!hasRenderedData) {
     updatedEl.textContent = strings.loading;
     const emptyEl = document.getElementById('empty-loading');
@@ -215,10 +234,15 @@ function applyLocale(rawLocale) {
   }
 }
 
+function showError(msg, showInstall = false) {
+  errorEl.hidden = false;
+  errorTextEl.textContent = msg;
+  errorActionsEl.hidden = !showInstall;
+}
+
 function showFatalError(prefix, err) {
   const msg = err instanceof Error ? `${err.message}\n${err.stack || ''}` : String(err);
-  errorEl.hidden = false;
-  errorEl.textContent = `${prefix}${msg}`;
+  showError(`${prefix}${msg}`, false);
 }
 
 window.addEventListener('error', (e) => {
@@ -396,12 +420,12 @@ function renderPayload(payload) {
   }
 
   if (!payload.ok) {
-    errorEl.hidden = false;
-    errorEl.textContent = payload.error || strings.fetchError;
+    showError(payload.error || strings.fetchError, Boolean(payload.missingAgy));
     return;
   }
 
   errorEl.hidden = true;
+  errorActionsEl.hidden = true;
   const data = payload.data || {};
   const groups = Array.isArray(data.groups) ? data.groups : [];
 
@@ -507,8 +531,7 @@ app.ontoolresult = (result) => {
     .join('\n');
   if (fallbackText) {
     hasRenderedData = true;
-    errorEl.hidden = false;
-    errorEl.textContent = fallbackText;
+    showError(fallbackText, false);
   }
 };
 
@@ -533,16 +556,39 @@ async function refreshNow(silent = false) {
         .map((c) => c?.text)
         .filter(Boolean)
         .join('\n');
-      errorEl.hidden = false;
-      errorEl.textContent = fallbackText || t().noDataError;
+      showError(fallbackText || t().noDataError, false);
     }
   } catch (err) {
-    errorEl.hidden = false;
-    errorEl.textContent = err instanceof Error ? err.message : String(err);
+    showError(err instanceof Error ? err.message : String(err), false);
   } finally {
     setLoading(false, silent);
   }
 }
+
+async function handleInstallAgy() {
+  installAgyBtn.disabled = true;
+  installAgyBtn.textContent = t().installingAgy;
+  try {
+    const result = await app.callServerTool({
+      name: 'install_agy',
+      arguments: {},
+    });
+    const sc = result?.structuredContent;
+    if (sc?.ok) {
+      showError(t().installSuccess, false);
+      await refreshNow(false);
+    } else {
+      showError(sc?.error || 'Install failed', true);
+    }
+  } catch (err) {
+    showError(err instanceof Error ? err.message : String(err), true);
+  } finally {
+    installAgyBtn.disabled = false;
+    installAgyBtn.textContent = t().installAgy;
+  }
+}
+
+installAgyBtn.addEventListener('click', handleInstallAgy);
 
 function scheduleAutoRefresh() {
   if (refreshTimer) {
