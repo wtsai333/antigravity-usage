@@ -306,7 +306,7 @@ function localizeBucketSubtitle(bucket, pct) {
   if (pct >= 100 && !bucket.description && !bucket.reset_time) return '';
   const duration = formatDuration(bucket.reset_time);
   if (duration) {
-    return t().resetsIn(duration);
+    return duration;
   }
   return bucket.description || '';
 }
